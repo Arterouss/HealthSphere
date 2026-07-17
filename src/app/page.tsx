@@ -1,65 +1,118 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import Header from '@/components/Header';
+import SpatialOrbitDeck from '@/components/SpatialOrbitDeck';
+import WaterCard from '@/components/WaterCard';
+import SleepCard from '@/components/SleepCard';
+import NutritionCard from '@/components/NutritionCard';
+import ActivityCard from '@/components/ActivityCard';
+import MindfulnessCard from '@/components/MindfulnessCard';
+import MoodCard from '@/components/MoodCard';
+import BMICard from '@/components/BMICard';
+import AICoachDrawer from '@/components/AICoachDrawer';
+
+type Pillar = 'all' | 'sleep' | 'hydration' | 'nutrition' | 'activity' | 'mood';
+
+function calculateHealthScore(): number {
+  // Simple scoring logic - in production this would be more sophisticated
+  let score = 50; // base
+
+  // Sleep (max +20)
+  score += 18;
+
+  // Hydration (max +15)
+  if (typeof window !== 'undefined') {
+    const water = parseInt(localStorage.getItem('hs-water') || '0');
+    score += Math.min(15, (water / 3000) * 15);
+  }
+
+  // Nutrition (max +20)
+  score += 15;
+
+  // Activity (max +20)
+  if (typeof window !== 'undefined') {
+    const exercises = JSON.parse(localStorage.getItem('hs-exercises') || '[]') as Array<{ done: boolean }>;
+    const completed = exercises.filter((e) => e.done).length;
+    score += Math.min(20, (completed / 5) * 20);
+  }
+
+  // Mood (max +15)
+  if (typeof window !== 'undefined') {
+    const mood = parseInt(localStorage.getItem('hs-mood') || '-1');
+    if (mood >= 0) score += [15, 12, 8, 5, 2][mood];
+  }
+
+  return Math.min(100, Math.round(score));
+}
+
+function getHealthStatus(score: number): string {
+  if (score >= 90) return 'EXCEPTIONAL';
+  if (score >= 80) return 'PRIMED & ENERGIZED';
+  if (score >= 70) return 'STRONG & BALANCED';
+  if (score >= 60) return 'GOOD FOUNDATION';
+  if (score >= 50) return 'BUILDING UP';
+  return 'NEEDS ATTENTION';
+}
+
+export default function HomePage() {
+  const [activePillar, setActivePillar] = useState<Pillar>('all');
+  const [moodTint, setMoodTint] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    const mood = parseInt(localStorage.getItem('hs-mood') || '-1');
+    if (mood >= 0) {
+      const tints = ['mood-tint-amazing', 'mood-tint-good', 'mood-tint-okay', 'mood-tint-low', 'mood-tint-bad'];
+      return tints[mood];
+    }
+    return '';
+  });
+  const [healthScore] = useState(() => calculateHealthScore());
+  const [healthStatus] = useState(() => getHealthStatus(calculateHealthScore()));
+
+  // Real-time health state for AI
+  const healthState = {
+    sleep: '7.5 hours (Excellent quality)',
+    water: typeof window !== 'undefined'
+      ? `${(parseInt(localStorage.getItem('hs-water') || '0') / 1000).toFixed(1)}L / 3L`
+      : '0L / 3L',
+    calories: '1,850 / 2,400 kcal',
+    mood: typeof window !== 'undefined'
+      ? ['Amazing', 'Good', 'Okay', 'Low', 'Rough'][parseInt(localStorage.getItem('hs-mood') || '-1')] || 'Not set'
+      : 'Not set',
+  };
+
+  const showCard = (pillar: Pillar) => activePillar === 'all' || activePillar === pillar;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div style={{ minHeight: '100vh', position: 'relative' }}>
+      {/* Mood tint overlay */}
+      {moodTint && (
+        <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: -1 }} className={moodTint} />
+      )}
+
+      <Header />
+
+      {/* Orbital Deck */}
+      <SpatialOrbitDeck
+        score={healthScore}
+        status={healthStatus}
+        activePillar={activePillar}
+        onPillarChange={setActivePillar}
+      />
+
+      {/* Dashboard Grid */}
+      <div className="dashboard-grid">
+        {showCard('hydration') && <WaterCard />}
+        {showCard('sleep') && <SleepCard />}
+        {showCard('nutrition') && <NutritionCard />}
+        {showCard('activity') && <ActivityCard />}
+        {showCard('mood') && <MoodCard onMoodChange={setMoodTint} />}
+        {showCard('all') && <MindfulnessCard />}
+        {showCard('all') && <BMICard />}
+      </div>
+
+      {/* AI Coach */}
+      <AICoachDrawer healthState={healthState} />
     </div>
   );
 }
