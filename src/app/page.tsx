@@ -11,6 +11,7 @@ import MindfulnessCard from '@/components/MindfulnessCard';
 import MoodCard from '@/components/MoodCard';
 import BMICard from '@/components/BMICard';
 import AICoachDrawer from '@/components/AICoachDrawer';
+import Footer from '@/components/Footer';
 
 type Pillar = 'all' | 'sleep' | 'hydration' | 'nutrition' | 'activity' | 'mood';
 
@@ -113,6 +114,9 @@ export default function HomePage() {
 
       {/* AI Coach */}
       <AICoachDrawer healthState={healthState} />
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }
